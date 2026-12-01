@@ -121,7 +121,6 @@ type YubiKey struct {
 	// YubiKey's version or PIV version? A NEO reports v1.0.4. Figure this out
 	// before exposing an API.
 	version *version
-
 }
 
 // Close releases the connection to the smart card.
@@ -810,16 +809,25 @@ type Metadata struct {
 }
 
 func (m *Metadata) marshal() ([]byte, error) {
+	if m.ManagementKey != nil {
+		switch len(*m.ManagementKey) {
+		case 16, 24, 32:
+		default:
+			return nil, fmt.Errorf("invalid management key length: %d", len(*m.ManagementKey))
+		}
+	}
+
 	if m.raw == nil {
 		if m.ManagementKey == nil {
 			return []byte{0x88, 0x00}, nil
 		}
+		k := *m.ManagementKey
 		return append([]byte{
 			0x88,
-			26,
+			byte(len(k) + 2),
 			0x89,
-			24,
-		}, *m.ManagementKey...), nil
+			byte(len(k)),
+		}, k...), nil
 	}
 
 	if m.ManagementKey == nil {
@@ -853,7 +861,7 @@ func (m *Metadata) marshal() ([]byte, error) {
 		}
 		metadata.Bytes = append(metadata.Bytes, v.FullBytes...)
 	}
-	metadata.Bytes = append(metadata.Bytes, 0x89, 24)
+	metadata.Bytes = append(metadata.Bytes, 0x89, byte(len(*m.ManagementKey)))
 	metadata.Bytes = append(metadata.Bytes, *m.ManagementKey...)
 	return asn1.Marshal(metadata)
 }
