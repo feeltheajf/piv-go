@@ -809,6 +809,14 @@ type Metadata struct {
 }
 
 func (m *Metadata) marshal() ([]byte, error) {
+	if m.ManagementKey != nil {
+		switch len(*m.ManagementKey) {
+		case 16, 24, 32:
+		default:
+			return nil, fmt.Errorf("invalid management key length: %d", len(*m.ManagementKey))
+		}
+	}
+
 	if m.raw == nil {
 		if m.ManagementKey == nil {
 			return []byte{0x88, 0x00}, nil
